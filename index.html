@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ ScriptRunner — Web Panel</title>
+<style>
+  :root{
+    --bg:#0f1117; --card:#1a1d27; --card2:#232736; --text:#e6e8ee;
+    --muted:#8a8fa3; --primary:#4f7cff; --success:#2ecc71;
+    --warning:#f39c12; --danger:#e74c3c; --border:#2c3040;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;
+  }
+  .app{max-width:1100px;margin:0 auto;padding:20px}
+
+  /* ===== LOCK SCREEN ===== */
+  .lock-screen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .lock-card{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:40px 32px;text-align:center;max-width:400px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .lock-icon{font-size:3rem;margin-bottom:16px}
+  .lock-card h2{font-size:1.3rem;margin-bottom:8px}
+  .lock-card p{color:var(--muted);font-size:.9rem;margin-bottom:24px}
+  .lock-card input{
+    width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--border);
+    background:var(--card2);color:var(--text);font-size:1rem;outline:none;
+    text-align:center;letter-spacing:2px;font-weight:600;
+  }
+  .lock-card input:focus{border-color:var(--primary)}
+  .lock-card button{
+    width:100%;margin-top:14px;padding:14px;border:none;border-radius:10px;
+    background:var(--primary);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+    transition:.15s;
+  }
+  .lock-card button:hover{opacity:.85}
+  .lock-error{color:var(--danger);font-size:.85rem;margin-top:12px;min-height:20px;font-weight:600}
+  .shake{animation:shake .4s}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-8px)}
+    75%{transform:translateX(8px)}
+  }
+
+  /* ===== MAIN APP ===== */
+  #mainApp{display:none}
+  .header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 20px;background:var(--card);border-radius:14px;
+    margin-bottom:24px;border:1px solid var(--border);
+  }
+  .logo{font-size:1.3rem;font-weight:700}
+  .lock-btn{
+    padding:7px 14px;border-radius:20px;font-size:.8rem;font-weight:600;
+    background:var(--card2);border:1px solid var(--border);color:var(--text);
+    cursor:pointer;transition:.15s;
+  }
+  .lock-btn:hover{border-color:var(--danger);color:var(--danger)}
+
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:24px;margin-bottom:20px;
+  }
+  h2{font-size:1.15rem;margin-bottom:12px}
+  .muted{color:var(--muted);font-size:.9rem;margin-bottom:16px}
+  .muted.small{font-size:.8rem;margin-top:12px}
+
+  .btn{
+    display:inline-block;padding:11px 18px;border-radius:10px;border:none;
+    cursor:pointer;font-size:.9rem;font-weight:600;text-decoration:none;
+    text-align:center;transition:.15s;color:#fff;
+  }
+  .btn:hover{opacity:.85;transform:translateY(-1px)}
+  .btn-primary{background:var(--primary)}
+  .btn-success{background:var(--success)}
+  .btn-warning{background:var(--warning)}
+  .btn-danger{background:var(--danger)}
+  .btn-sm{padding:7px 12px;font-size:.8rem}
+  .btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .input-row{display:flex;gap:10px}
+
+  input[type="text"]{
+    flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--card2);color:var(--text);font-size:.9rem;outline:none;
+  }
+  input[type="text"]:focus{border-color:var(--primary)}
+
+  .dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:768px){.dashboard-grid{grid-template-columns:1fr}}
+
+  .dropzone{
+    border:2px dashed var(--border);border-radius:12px;padding:32px;
+    text-align:center;cursor:pointer;transition:.2s;
+  }
+  .dropzone:hover,.dropzone.drag{border-color:var(--primary);background:var(--card2)}
+  .link{color:var(--primary);font-weight:600}
+
+  .file-list{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .file-item{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:12px;background:var(--card2);border-radius:10px;border:1px solid var(--border);
+  }
+  .file-item .name{font-size:.85rem;flex:1;overflow:hidden;text-overflow:ellipsis}
+  .file-item .actions{display:flex;gap:6px}
+
+  .running-list{display:flex;flex-direction:column;gap:10px}
+  .running-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px;background:var(--card2);border-radius:10px;border:1px solid var(--border);
+  }
+  .running-item .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--success);
+    display:inline-block;margin-right:8px;animation:pulse 1.5s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  .terminal{
+    margin-top:14px;background:#0a0c12;border:1px solid var(--border);
+    border-radius:10px;padding:14px;font-family:'Consolas',monospace;
+    font-size:.82rem;color:#9be89b;max-height:260px;overflow-y:auto;
+    white-space:pre-wrap;word-break:break-word;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== LOCK SCREEN ===== -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card" id="lockCard">
+    <div class="lock-icon">🔒</div>
+    <h2>Password Required</h2>
+    <p>Enter the password to unlock the panel</p>
+    <input type="password" id="passwordInput" placeholder="••••••••••" autocomplete="off" />
+    <button id="unlockBtn">🔓 Unlock</button>
+    <div class="lock-error" id="lockError"></div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div class="app" id="mainApp">
+  <header class="header">
+    <div class="logo">⚡ ScriptRunner</div>
+    <button class="lock-btn" id="lockAgainBtn">🔒 Lock</button>
+  </header>
+
+  <div class="dashboard-grid">
+    <!-- Upload -->
+    <div class="card">
+      <h2>📤 Upload Script</h2>
+      <p class="muted">Allowed: .py and .js files</p>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept=".py,.js" hidden />
+        <p>Drag &amp; drop or <span class="link">browse</span></p>
+      </div>
+      <div id="fileList" class="file-list"></div>
+    </div>
+
+    <!-- Running -->
+    <div class="card">
+      <h2>🚀 Running Scripts</h2>
+      <div id="runningList" class="running-list">
+        <p class="muted">No scripts running.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-warning" id="stopAllBtn">🛑 Stop All</button>
+        <button class="btn btn-danger" id="deleteAllBtn">🗑️ Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terminal -->
+  <div class="card">
+    <h2>⌨️ Command Terminal</h2>
+    <div class="input-row">
+      <input type="text" id="cmdInput" placeholder="e.g. ls -la" />
+      <button class="btn btn-primary" id="cmdBtn">Run</button>
+    </div>
+    <pre id="cmdOutput" class="terminal"></pre>
+  </div>
+</div>
+
+<script>
+// ==========================================================
+// 🔐 PASSWORD CONFIG
+// ==========================================================
+const PASSWORD = "BEASTXASHU";
+
+const $ = (id) => document.getElementById(id);
+
+// ==========================================================
+// 🔓 LOCK / UNLOCK
+// ==========================================================
+const lockScreen = $("lockScreen");
+const mainApp = $("mainApp");
+const lockCard = $("lockCard");
+const lockError = $("lockError");
+
+function isUnlocked() {
+  return sessionStorage.getItem("unlocked") === "true";
+}
+
+function applyLockState() {
+  if (isUnlocked()) {
+    lockScreen.style.display = "none";
+    mainApp.style.display = "block";
+  } else {
+    lockScreen.style.display = "flex";
+    mainApp.style.display = "none";
+  }
+}
+
+function tryUnlock() {
+  const val = $("passwordInput").value;
+  if (val === PASSWORD) {
+    sessionStorage.setItem("unlocked", "true");
+    lockError.textContent = "";
+    applyLockState();
+  } else {
+    lockError.textContent = "❌ Wrong password. Try again.";
+    lockCard.classList.add("shake");
+    setTimeout(() => lockCard.classList.remove("shake"), 400);
+    $("passwordInput").value = "";
+    $("passwordInput").focus();
+  }
+}
+
+$("unlockBtn").addEventListener("click", tryUnlock);
+$("passwordInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") tryUnlock();
+});
+
+$("lockAgainBtn").addEventListener("click", () => {
+  sessionStorage.removeItem("unlocked");
+  $("passwordInput").value = "";
+  lockError.textContent = "";
+  applyLockState();
+});
+
+// ==========================================================
+// 📦 STATE
+// ==========================================================
+const state = {
+  files: JSON.parse(localStorage.getItem("files") || "[]"),
+  running: JSON.parse(localStorage.getItem("running") || "[]"),
+};
+
+function saveState() {
+  localStorage.setItem("files", JSON.stringify(state.files));
+  localStorage.setItem("running", JSON.stringify(state.running));
+}
+
+// ==========================================================
+// 📤 FILE UPLOAD
+// ==========================================================
+const dropzone = $("dropzone");
+const fileInput = $("fileInput");
+
+dropzone.addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dropzone.classList.add("drag");
+});
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropzone.classList.remove("drag");
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+
+function handleFiles(fileList) {
+  for (const file of fileList) {
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (!["py", "js"].includes(ext)) {
+      alert(`❌ ${file.name}: only .py and .js allowed`);
+      continue;
+    }
+    state.files.push({
+      id: "run_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+      name: file.name,
+      ext,
+      size: file.size,
+    });
+  }
+  saveState();
+  renderFiles();
+}
+
+// ==========================================================
+// 🗂️ RENDER FILES
+// ==========================================================
+function renderFiles() {
+  const container = $("fileList");
+  if (!state.files.length) {
+    container.innerHTML = "";
+    return;
+  }
+  container.innerHTML = state.files.map(f => `
+    <div class="file-item">
+      <span class="name">${f.ext === "py" ? "🐍" : "🟨"} ${f.name}</span>
+      <div class="actions">
+        <button class="btn btn-success btn-sm" onclick="runScript('${f.id}')">▶️ Run</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteFile('${f.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ==========================================================
+// ▶️ RUN SCRIPT (demo simulation)
+// ==========================================================
+window.runScript = function (id) {
+  const file = state.files.find(f => f.id === id);
+  if (!file) return;
+  if (state.running.find(r => r.id === id)) return alert("Already running");
+
+  state.running.push({ id, name: file.name, startedAt: Date.now() });
+  saveState();
+  renderRunning();
+
+  setTimeout(() => {
+    state.running = state.running.filter(r => r.id !== id);
+    saveState();
+    renderRunning();
+    addTerminal(`✅ ${file.name} finished (exit 0)\nHello from ${file.name}!`);
+  }, 3000);
+};
+
+// ==========================================================
+// 🛑 STOP / 🗑️ DELETE
+// ==========================================================
+window.stopScript = function (id) {
+  state.running = state.running.filter(r => r.id !== id);
+  saveState();
+  renderRunning();
+};
+
+window.deleteFile = function (id) {
+  state.running = state.running.filter(r => r.id !== id);
+  state.files = state.files.filter(f => f.id !== id);
+  saveState();
+  renderFiles();
+  renderRunning();
+};
+
+// ==========================================================
+// 🚀 RENDER RUNNING
+// ==========================================================
+function renderRunning() {
+  const container = $("runningList");
+  if (!state.running.length) {
+    container.innerHTML = `<p class="muted">No scripts running.</p>`;
+    return;
+  }
+  container.innerHTML = state.running.map(r => `
+    <div class="running-item">
+      <span><span class="dot"></span>${r.name}</span>
+      <button class="btn btn-warning btn-sm" onclick="stopScript('${r.id}')">🛑 Stop</button>
+    </div>
+  `).join("");
+}
+
+// ==========================================================
+// 🛑 STOP ALL / 🗑️ DELETE ALL
+// ==========================================================
+$("stopAllBtn").addEventListener("click", () => {
+  state.running = [];
+  saveState();
+  renderRunning();
+});
+
+$("deleteAllBtn").addEventListener("click", () => {
+  if (!confirm("Delete all files?")) return;
+  state.files = [];
+  state.running = [];
+  saveState();
+  renderFiles();
+  renderRunning();
+});
+
+// ==========================================================
+// ⌨️ COMMAND TERMINAL
+// ==========================================================
+$("cmdBtn").addEventListener("click", async () => {
+  const cmd = $("cmdInput").value.trim();
+  if (!cmd) return;
+
+  addTerminal(`$ ${cmd}`);
+  await new Promise(r => setTimeout(r, 500));
+  addTerminal(`[demo] Command '${cmd}' executed.\n(Connect a backend for real execution.)`);
+  $("cmdInput").value = "";
+});
+
+$("cmdInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("cmdBtn").click();
+});
+
+function addTerminal(text) {
+  const el = $("cmdOutput");
+  el.textContent += text + "\n\n";
+  el.scrollTop = el.scrollHeight;
+}
+
+// ==========================================================
+// 🏁 INIT
+// ==========================================================
+applyLockState();
+renderFiles();
+renderRunning();
+$("passwordInput").focus();
+</script>
+</body>
+</html>
